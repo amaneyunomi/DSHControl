@@ -60,13 +60,6 @@
 | `DshScriptPath` | 可选。指定 DSH 的 `lib\bin.js`、`dsh.cmd`、`dsh.exe` 或 `dsh.ps1`；留空自动从 PATH 和 npm 全局目录查找。 |
 | `DshHome` | 可选。指定 DSH 的 `DSH_HOME`；留空使用正常的用户 DSH 配置目录。 |
 
-本机 DSH 的自动解析结果：
-
-```text
-C:\Program Files\nodejs\node.exe
-C:\Users\kawai\AppData\Roaming\npm\node_modules\@deepseek-ai\dsh\lib\bin.js
-```
-
 ## 从源码构建
 
 需要 .NET 10 SDK。在项目根目录运行：
