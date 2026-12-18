@@ -5,6 +5,7 @@
 - 仓库位置：`E:\project\dsh-control`
 - 技术栈：C# / .NET 10（WinForms）
 - 目标平台：Windows x64
+  ![Demo](https://github.com/amaneyunomi/DSHControl/blob/main/image.png "Demo")
 
 ## 功能
 
