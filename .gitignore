@@ -1,0 +1,26 @@
+# Build outputs
+bin/
+obj/
+publish/
+publish-standalone/
+publish-fd/
+publish-sc/
+publish-folder/
+
+# Release archives
+*.zip
+
+# Test / temporary workspaces
+.test-home/
+ui-test/
+.tmp-*/
+dsh-control-crash.log
+
+# Local logs and IDE files
+*.log
+.vs/
+.idea/
+*.user
+*.suo
+.DS_Store
+Thumbs.db

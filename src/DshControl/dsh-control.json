@@ -1,0 +1,11 @@
+{
+  "WorkingDirectory": "D:\\doc\\deepseek-harness\\default-workspace",
+  "DshArgs": [
+    "web",
+    "--no-open"
+  ],
+  "DshUrl": "http://127.0.0.1:3080",
+  "NodePath": "",
+  "DshScriptPath": "",
+  "DshHome": ""
+}
