@@ -30,6 +30,10 @@ public sealed class MainForm : Form
     private ToolStripMenuItem _trayStop = null!;
     private ToolStripMenuItem _trayRestart = null!;
     private ToolStripMenuItem _trayAutoStart = null!;
+    private ToolStripMenuItem _trayExport = null!;
+    private ToolStripMenuItem _trayImport = null!;
+    private ToolStripMenuItem _trayDeploy = null!;
+    private ToolStripMenuItem _trayMarket = null!;
     private ToolStripMenuItem _trayExit = null!;
 
     private Button _startButton = null!;
@@ -39,6 +43,10 @@ public sealed class MainForm : Form
     private Button _hideButton = null!;
     private Button _exitButton = null!;
     private Button _clearButton = null!;
+    private Button _exportButton = null!;
+    private Button _importButton = null!;
+    private Button _deployButton = null!;
+    private Button _marketButton = null!;
     private CheckBox _autoStartCheck = null!;
     private StatusBadge _statusBadge = null!;
     private Label _urlValue = null!;
@@ -53,6 +61,7 @@ public sealed class MainForm : Form
     private bool _balloonShown;
     private bool _suppressAutoStartCheck;
     private bool _cleanedUp;
+    private bool _busy;
 
     public MainForm(
         DshConfig config,
@@ -221,7 +230,7 @@ public sealed class MainForm : Form
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 4,
+            RowCount = 5,
             BackColor = PageColor,
             Margin = new Padding(0),
             Padding = new Padding(0),
@@ -303,12 +312,14 @@ public sealed class MainForm : Form
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 1,
-            RowCount = 3,
+            RowCount = 4,
             BackColor = Color.White,
             Padding = new Padding(20, 14, 20, 14),
             Margin = new Padding(0),
         };
         card.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        card.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        card.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         card.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         card.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         card.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -362,6 +373,64 @@ public sealed class MainForm : Form
             }
         };
         card.Controls.Add(_autoStartCheck, 0, 1);
+
+        var configBar = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            BackColor = Color.White,
+            Margin = new Padding(0, 8, 0, 0),
+            Padding = new Padding(0),
+        };
+        var configCaption = new Label
+        {
+            Text = "配置迁移",
+            AutoSize = true,
+            ForeColor = MutedColor,
+            Font = new Font("Microsoft YaHei UI", 9.5F),
+            BackColor = Color.White,
+            Margin = new Padding(0, 11, 12, 0),
+        };
+        _exportButton = MakeButton("导出配置…", Color.FromArgb(248, 250, 252), Color.FromArgb(15, 23, 42),
+            Color.FromArgb(203, 213, 225), 112);
+        _importButton = MakeButton("导入配置…", Color.FromArgb(248, 250, 252), Color.FromArgb(15, 23, 42),
+            Color.FromArgb(203, 213, 225), 112);
+        configBar.Controls.Add(configCaption);
+        configBar.Controls.Add(_exportButton);
+        configBar.Controls.Add(_importButton);
+        card.Controls.Add(configBar, 0, 2);
+
+        var deployBar = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            BackColor = Color.White,
+            Margin = new Padding(0, 8, 0, 0),
+            Padding = new Padding(0),
+        };
+        var deployCaption = new Label
+        {
+            Text = "一键部署",
+            AutoSize = true,
+            ForeColor = MutedColor,
+            Font = new Font("Microsoft YaHei UI", 9.5F),
+            BackColor = Color.White,
+            Margin = new Padding(0, 11, 12, 0),
+        };
+        _deployButton = MakeButton("一键部署 DSH…", Color.FromArgb(239, 246, 255), Color.FromArgb(29, 78, 216),
+            Color.FromArgb(191, 219, 254), 128);
+        _marketButton = MakeButton("安装插件市场…", Color.FromArgb(248, 250, 252), Color.FromArgb(15, 23, 42),
+            Color.FromArgb(203, 213, 225), 128);
+        deployBar.Controls.Add(deployCaption);
+        deployBar.Controls.Add(_deployButton);
+        deployBar.Controls.Add(_marketButton);
+        card.Controls.Add(deployBar, 0, 3);
 
         var buttonBar = new TableLayoutPanel
         {
@@ -423,7 +492,7 @@ public sealed class MainForm : Form
 
         buttonBar.Controls.Add(actions, 0, 0);
         buttonBar.Controls.Add(secondary, 1, 0);
-        card.Controls.Add(buttonBar, 0, 2);
+        card.Controls.Add(buttonBar, 0, 4);
 
         _startButton.Click += async (_, _) => await StartDshAsync();
         _stopButton.Click += async (_, _) => await StopDshAsync();
@@ -431,12 +500,20 @@ public sealed class MainForm : Form
         _openButton.Click += (_, _) => OpenDshPage();
         _hideButton.Click += (_, _) => HideToTray();
         _exitButton.Click += async (_, _) => await ExitAsync();
+        _exportButton.Click += async (_, _) => await ExportConfigAsync();
+        _importButton.Click += async (_, _) => await ImportConfigAsync();
+        _deployButton.Click += async (_, _) => await DeployDshAsync();
+        _marketButton.Click += async (_, _) => await InstallPluginMarketAsync();
 
         _toolTip = new ToolTip();
         _toolTip.SetToolTip(_urlValue, _config.DshUrl);
         _toolTip.SetToolTip(_workdirValue, _config.WorkingDirectory);
         _toolTip.SetToolTip(_autoStartCheck, "勾选后，登录 Windows 时会自动启动本控制程序，并由它启动 DSH。");
         _toolTip.SetToolTip(_hideButton, "关闭窗口或点击此按钮时，程序会留在系统托盘。");
+        _toolTip.SetToolTip(_exportButton, "把当前 profile 配置、已安装插件和控制器配置导出为一个 zip 配置包。");
+        _toolTip.SetToolTip(_importButton, "从配置包恢复配置。导入前会自动停止并备份当前配置。");
+        _toolTip.SetToolTip(_deployButton, "自动安装 Node.js、最新版 DSH 和 pnpm 到本机托管运行时，可选同时安装插件市场。");
+        _toolTip.SetToolTip(_marketButton, "在当前 profile 中安装 DSH 插件市场（dshmarket）。");
 
         return card;
     }
@@ -538,12 +615,20 @@ public sealed class MainForm : Form
         {
             ToolTipText = "勾选后，登录 Windows 时自动启动本程序和 DSH。",
         };
+        _trayExport = new ToolStripMenuItem("导出配置…");
+        _trayImport = new ToolStripMenuItem("导入配置…");
+        _trayDeploy = new ToolStripMenuItem("一键部署 DSH…");
+        _trayMarket = new ToolStripMenuItem("安装插件市场…");
         _trayExit = new ToolStripMenuItem("退出控制程序并关闭 DSH");
 
         _trayStart.Click += async (_, _) => await StartDshAsync();
         _trayStop.Click += async (_, _) => await StopDshAsync();
         _trayRestart.Click += async (_, _) => await RestartDshAsync();
         _trayAutoStart.Click += (_, _) => ApplyAutoStart(!SafeAutoStartEnabled());
+        _trayExport.Click += async (_, _) => await ExportConfigAsync();
+        _trayImport.Click += async (_, _) => await ImportConfigAsync();
+        _trayDeploy.Click += async (_, _) => await DeployDshAsync();
+        _trayMarket.Click += async (_, _) => await InstallPluginMarketAsync();
         _trayExit.Click += async (_, _) => await ExitAsync();
         _trayMenu.Opening += (_, _) => RefreshTrayMenu();
 
@@ -552,6 +637,12 @@ public sealed class MainForm : Form
         _trayMenu.Items.Add(_trayRestart);
         _trayMenu.Items.Add(new ToolStripSeparator());
         _trayMenu.Items.Add(_trayAutoStart);
+        _trayMenu.Items.Add(new ToolStripSeparator());
+        _trayMenu.Items.Add(_trayExport);
+        _trayMenu.Items.Add(_trayImport);
+        _trayMenu.Items.Add(new ToolStripSeparator());
+        _trayMenu.Items.Add(_trayDeploy);
+        _trayMenu.Items.Add(_trayMarket);
         _trayMenu.Items.Add(new ToolStripSeparator());
         _trayMenu.Items.Add(_trayExit);
 
@@ -668,9 +759,10 @@ public sealed class MainForm : Form
         };
         _statusBadge.SetStatus(badgeText, accent, fill);
 
-        bool canStart = !_exiting && state == DshState.Stopped;
-        bool canStop = !_exiting && state is DshState.Starting or DshState.Running;
-        bool canRestart = !_exiting && state is DshState.Starting or DshState.Running;
+        bool idle = !_exiting && !_busy;
+        bool canStart = idle && state == DshState.Stopped;
+        bool canStop = idle && state is DshState.Starting or DshState.Running;
+        bool canRestart = idle && state is DshState.Starting or DshState.Running;
         bool canOpen = !_exiting && state is DshState.Running or DshState.External;
 
         _startButton.Enabled = canStart;
@@ -678,9 +770,13 @@ public sealed class MainForm : Form
         _restartButton.Enabled = canRestart;
         _openButton.Enabled = canOpen;
         _hideButton.Enabled = !_exiting;
-        _exitButton.Enabled = !_exiting;
+        _exitButton.Enabled = !_exiting && !_busy;
         _clearButton.Enabled = !_exiting;
-        _autoStartCheck.Enabled = !_exiting;
+        _autoStartCheck.Enabled = idle;
+        _exportButton.Enabled = idle;
+        _importButton.Enabled = idle;
+        _deployButton.Enabled = idle;
+        _marketButton.Enabled = idle;
 
         if (_trayIcons.TryGetValue(state, out Icon? icon))
         {
@@ -701,11 +797,16 @@ public sealed class MainForm : Form
     private void RefreshTrayMenu()
     {
         DshState state = _controller.State;
-        _trayStart.Enabled = !_exiting && state == DshState.Stopped;
-        _trayStop.Enabled = !_exiting && state is DshState.Starting or DshState.Running;
-        _trayRestart.Enabled = !_exiting && state is DshState.Starting or DshState.Running;
-        _trayAutoStart.Enabled = !_exiting;
-        _trayExit.Enabled = !_exiting;
+        bool idle = !_exiting && !_busy;
+        _trayStart.Enabled = idle && state == DshState.Stopped;
+        _trayStop.Enabled = idle && state is DshState.Starting or DshState.Running;
+        _trayRestart.Enabled = idle && state is DshState.Starting or DshState.Running;
+        _trayAutoStart.Enabled = idle;
+        _trayExport.Enabled = idle;
+        _trayImport.Enabled = idle;
+        _trayDeploy.Enabled = idle;
+        _trayMarket.Enabled = idle;
+        _trayExit.Enabled = !_exiting && !_busy;
         _trayAutoStart.Checked = SafeAutoStartEnabled();
     }
 
@@ -744,6 +845,478 @@ public sealed class MainForm : Form
             UiLog(LogLevel.Error, $"设置开机自启失败：{ex.Message}");
         }
         RefreshAutoStartUi();
+    }
+
+    private void SetBusy(bool busy)
+    {
+        _busy = busy;
+        if (IsDisposed)
+        {
+            return;
+        }
+        Cursor = busy ? Cursors.WaitCursor : Cursors.Default;
+        UpdateUi(_controller.State);
+        RefreshTrayMenu();
+    }
+
+    private async Task ExportConfigAsync()
+    {
+        if (_exiting || _busy)
+        {
+            return;
+        }
+
+        string profile = ConfigTransfer.GetProfileName(_config);
+        string dshHome = ConfigTransfer.GetDshHome(_config);
+        using var dialog = new SaveFileDialog
+        {
+            Title = "导出 DSH 配置",
+            Filter = "DSH 配置包 (*.zip)|*.zip",
+            DefaultExt = "zip",
+            AddExtension = true,
+            OverwritePrompt = true,
+            FileName = $"dsh-config-{profile}-{DateTime.Now:yyyyMMdd-HHmmss}.zip",
+        };
+        string documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        if (Directory.Exists(documents))
+        {
+            dialog.InitialDirectory = documents;
+        }
+        if (dialog.ShowDialog(this) != DialogResult.OK)
+        {
+            return;
+        }
+
+        using var optionsDialog = new ConfigExportOptionsDialog(profile, dshHome);
+        if (optionsDialog.ShowDialog(this) != DialogResult.OK)
+        {
+            return;
+        }
+
+        ConfigExportOptions options = optionsDialog.Options;
+        string zipPath = dialog.FileName;
+        var progress = new Progress<string>(message => UiLog(LogLevel.App, message));
+        SetBusy(true);
+        try
+        {
+            UiLog(LogLevel.App, $"开始导出配置：{zipPath}");
+            ConfigExportResult result = await Task.Run(() => ConfigTransfer.Export(
+                _config,
+                _configPath,
+                zipPath,
+                options,
+                progress));
+
+            UiLog(LogLevel.Success, $"配置已导出：{result.Path}");
+            UiLog(LogLevel.App,
+                $"profile “{result.Profile}”，{result.FileCount} 个文件，" +
+                $"{(result.IncludesPlugins ? "含已安装插件" : "不含插件文件")}" +
+                $"{(result.IncludesControllerConfig ? "，含控制器配置" : "")}，大小 {FormatSize(result.Bytes)}。");
+            foreach (string warning in result.Warnings)
+            {
+                UiLog(LogLevel.Warning, warning);
+            }
+
+            DialogResult openFolder = MessageBox.Show(
+                this,
+                $"配置已导出：\n{result.Path}\n\n包含 {result.FileCount} 个文件，大小 {FormatSize(result.Bytes)}。\n是否打开所在文件夹？",
+                "导出完成",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Information);
+            if (openFolder == DialogResult.Yes)
+            {
+                Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{result.Path}\"")
+                {
+                    UseShellExecute = true,
+                });
+            }
+        }
+        catch (Exception ex)
+        {
+            UiLog(LogLevel.Error, $"导出配置失败：{ex.Message}");
+            MessageBox.Show(this, $"导出配置失败：\n{ex.Message}", "导出配置",
+                MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        finally
+        {
+            SetBusy(false);
+        }
+    }
+
+    private async Task ImportConfigAsync()
+    {
+        if (_exiting || _busy)
+        {
+            return;
+        }
+
+        using var dialog = new OpenFileDialog
+        {
+            Title = "导入 DSH 配置",
+            Filter = "DSH 配置包 (*.zip)|*.zip|所有文件 (*.*)|*.*",
+            CheckFileExists = true,
+            Multiselect = false,
+        };
+        if (dialog.ShowDialog(this) != DialogResult.OK)
+        {
+            return;
+        }
+
+        string archivePath = dialog.FileName;
+        string currentProfile = ConfigTransfer.GetProfileName(_config);
+        ConfigImportPlan plan;
+        try
+        {
+            plan = ConfigTransfer.Inspect(archivePath, currentProfile);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"无法读取配置包：\n{ex.Message}", "导入配置",
+                MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return;
+        }
+
+        string targetHome = plan.DshHome ?? ConfigTransfer.GetDshHome(_config);
+        string summary = BuildImportSummary(plan, currentProfile, targetHome);
+        if (MessageBox.Show(
+                this,
+                summary + "\n导入前会自动备份当前配置。是否继续？",
+                "确认导入",
+                MessageBoxButtons.OKCancel,
+                MessageBoxIcon.Question) != DialogResult.OK)
+        {
+            return;
+        }
+
+        if (_controller.State == DshState.External)
+        {
+            MessageBox.Show(
+                this,
+                "当前 DSH 正在由外部进程运行，控制程序无法安全地停止它。\n请先手动停止该 DSH 进程，然后再导入配置。",
+                "无法导入",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+            return;
+        }
+
+        SetBusy(true);
+        bool stoppedByUs = false;
+        try
+        {
+            if (_controller.State is DshState.Starting or DshState.Running or DshState.Restarting)
+            {
+                UiLog(LogLevel.App, "导入配置前先停止 DSH…");
+                await _controller.StopAsync();
+                stoppedByUs = true;
+                if (_controller.State != DshState.Stopped)
+                {
+                    UiLog(LogLevel.Error, "DSH 未能停止，已取消导入。");
+                    return;
+                }
+            }
+
+            string backupDirectory = ConfigTransfer.GetBackupDirectory();
+            var progress = new Progress<string>(message => UiLog(LogLevel.App, message));
+            UiLog(LogLevel.App, $"开始导入配置：{archivePath}");
+            ConfigImportResult result = await Task.Run(() => ConfigTransfer.Import(
+                _config,
+                _configPath,
+                archivePath,
+                backupDirectory,
+                progress));
+
+            _urlValue.Text = _config.DshUrl;
+            _workdirValue.Text = _config.WorkingDirectory;
+            _toolTip.SetToolTip(_urlValue, _config.DshUrl);
+            _toolTip.SetToolTip(_workdirValue, _config.WorkingDirectory);
+
+            UiLog(LogLevel.Success, $"配置已导入：{result.FilesRestored} 个文件，profile “{result.Profile}”。");
+            UiLog(LogLevel.App, $"DSH_HOME：{result.DshHome}");
+            if (result.RestoredPlugins)
+            {
+                UiLog(LogLevel.Success, "已恢复已安装插件文件（node_modules）。");
+            }
+            if (result.ControllerConfigApplied)
+            {
+                UiLog(LogLevel.App, "控制器配置（dsh-control.json）已更新。");
+            }
+            if (result.BackupPath is not null)
+            {
+                UiLog(LogLevel.App, $"导入前备份：{result.BackupPath}");
+            }
+            foreach (string warning in result.Warnings)
+            {
+                UiLog(LogLevel.Warning, warning);
+            }
+
+            string completionMessage =
+                $"配置导入完成：已恢复 {result.FilesRestored} 个文件，profile “{result.Profile}”。" +
+                (result.BackupPath is not null ? $"\n\n导入前备份：{result.BackupPath}" : "");
+            bool restart = false;
+            if (stoppedByUs)
+            {
+                restart = MessageBox.Show(
+                    this,
+                    completionMessage + "\n\n是否立即启动 DSH？",
+                    "导入完成",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question) == DialogResult.Yes;
+            }
+            else
+            {
+                MessageBox.Show(this, completionMessage, "导入完成",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+
+            if (restart)
+            {
+                try
+                {
+                    await _controller.StartAsync();
+                }
+                catch (Exception ex)
+                {
+                    UiLog(LogLevel.Error, $"导入后启动 DSH 失败：{ex.Message}");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            UiLog(LogLevel.Error, $"导入配置失败：{ex.Message}");
+            string extra = stoppedByUs ? "\n\nDSH 当前保持停止状态，可稍后手动开启。" : "";
+            MessageBox.Show(this, $"导入配置失败：\n{ex.Message}{extra}", "导入配置",
+                MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        finally
+        {
+            SetBusy(false);
+        }
+    }
+
+    private async Task DeployDshAsync()
+    {
+        if (_exiting || _busy)
+        {
+            return;
+        }
+
+        string profile = ConfigTransfer.GetProfileName(_config);
+        using var dialog = new DeployOptionsDialog(profile, DshDeployer.GetRuntimeRoot());
+        if (dialog.ShowDialog(this) != DialogResult.OK)
+        {
+            return;
+        }
+
+        if (_controller.State == DshState.External)
+        {
+            MessageBox.Show(
+                this,
+                "当前 DSH 正在由外部进程运行，控制程序无法安全地停止它。\n请先手动停止该 DSH 进程，然后再部署。",
+                "无法部署",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+            return;
+        }
+
+        bool includeMarket = dialog.IncludePluginMarket;
+        SetBusy(true);
+        try
+        {
+            if (_controller.State is DshState.Starting or DshState.Running or DshState.Restarting)
+            {
+                UiLog(LogLevel.App, "部署前先停止 DSH…");
+                await _controller.StopAsync();
+                if (_controller.State != DshState.Stopped)
+                {
+                    UiLog(LogLevel.Error, "DSH 未能停止，已取消部署。");
+                    return;
+                }
+            }
+
+            var progress = new Progress<string>(message => UiLog(LogLevel.App, message));
+            UiLog(LogLevel.App, "开始一键部署 DSH…");
+            var options = new DeployOptions { InstallPluginMarket = includeMarket };
+            DeployResult result = await Task.Run(() => DshDeployer.Deploy(_config, options, progress));
+
+            _config.NodePath = result.NodePath;
+            _config.DshScriptPath = result.DshPath;
+            _config.Save(_configPath);
+
+            UiLog(LogLevel.Success, $"DSH 部署完成：Node {result.NodeVersion}，DSH {result.DshVersion}。");
+            UiLog(LogLevel.App, $"运行时目录：{result.RuntimeRoot}");
+            UiLog(LogLevel.App, $"Node 路径：{result.NodePath}");
+            UiLog(LogLevel.App, $"DSH 脚本：{result.DshPath}");
+            UiLog(LogLevel.App, $"pnpm 路径：{result.PnpmPath}");
+            UiLog(
+                LogLevel.Success,
+                result.PluginMarketInstalled
+                    ? $"插件市场 {DshDeployer.MarketPackage} 已安装到 profile “{profile}”。"
+                    : "未安装插件市场，可稍后使用“安装插件市场…”单独安装。");
+            UiLog(LogLevel.App, "控制器配置已更新，后续启动将使用该托管运行时。");
+            foreach (string warning in result.Warnings)
+            {
+                UiLog(LogLevel.Warning, warning);
+            }
+
+            bool start = MessageBox.Show(
+                this,
+                $"DSH 部署完成。\n\nNode：{result.NodeVersion}\nDSH：{result.DshVersion}\nProfile：{profile}\n运行时目录：{result.RuntimeRoot}\n\n是否立即启动 DSH？",
+                "部署完成",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Information) == DialogResult.Yes;
+            if (start)
+            {
+                try
+                {
+                    await _controller.StartAsync();
+                }
+                catch (Exception ex)
+                {
+                    UiLog(LogLevel.Error, $"部署后启动 DSH 失败：{ex.Message}");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            UiLog(LogLevel.Error, $"一键部署失败：{ex.Message}");
+            MessageBox.Show(this, $"一键部署失败：\n{ex.Message}", "一键部署 DSH",
+                MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        finally
+        {
+            SetBusy(false);
+        }
+    }
+
+    private async Task InstallPluginMarketAsync()
+    {
+        if (_exiting || _busy)
+        {
+            return;
+        }
+
+        if (_controller.State == DshState.External)
+        {
+            MessageBox.Show(
+                this,
+                "当前 DSH 正在由外部进程运行，控制程序无法安全地停止它。\n请先手动停止该 DSH 进程，然后再安装插件市场。",
+                "无法安装",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+            return;
+        }
+
+        string profile = ConfigTransfer.GetProfileName(_config);
+        if (MessageBox.Show(
+                this,
+                $"将在 profile “{profile}” 中安装 DSH 插件市场（{DshDeployer.MarketPackage}）。\n\n安装前会停止正在运行的 DSH。是否继续？",
+                "安装插件市场",
+                MessageBoxButtons.OKCancel,
+                MessageBoxIcon.Question) != DialogResult.OK)
+        {
+            return;
+        }
+
+        SetBusy(true);
+        try
+        {
+            if (_controller.State is DshState.Starting or DshState.Running or DshState.Restarting)
+            {
+                UiLog(LogLevel.App, "安装插件市场前先停止 DSH…");
+                await _controller.StopAsync();
+                if (_controller.State != DshState.Stopped)
+                {
+                    UiLog(LogLevel.Error, "DSH 未能停止，已取消安装。");
+                    return;
+                }
+            }
+
+            var progress = new Progress<string>(message => UiLog(LogLevel.App, message));
+            UiLog(LogLevel.App, $"开始安装 DSH 插件市场 {DshDeployer.MarketPackage}…");
+            PluginInstallResult result = await Task.Run(() => DshDeployer.InstallPluginMarket(_config, progress));
+
+            UiLog(LogLevel.Success, $"插件市场 {result.MarketPackage} 已安装到 profile “{result.Profile}”。");
+            UiLog(LogLevel.App, $"DSH：{result.DshPath}");
+            UiLog(LogLevel.App, $"pnpm：{result.PnpmPath}");
+
+            bool start = MessageBox.Show(
+                this,
+                $"DSH 插件市场 {result.MarketPackage} 已安装到 profile “{result.Profile}”。\n\n是否立即启动 DSH？",
+                "安装完成",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Information) == DialogResult.Yes;
+            if (start)
+            {
+                try
+                {
+                    await _controller.StartAsync();
+                }
+                catch (Exception ex)
+                {
+                    UiLog(LogLevel.Error, $"安装后启动 DSH 失败：{ex.Message}");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            UiLog(LogLevel.Error, $"安装插件市场失败：{ex.Message}");
+            MessageBox.Show(this, $"安装插件市场失败：\n{ex.Message}", "安装插件市场",
+                MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        finally
+        {
+            SetBusy(false);
+        }
+    }
+
+    private static string BuildImportSummary(ConfigImportPlan plan, string currentProfile, string targetHome)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine($"配置包：{plan.ArchivePath}");
+        sb.AppendLine($"Profile：{plan.Profile}");
+        sb.AppendLine($"目标 DSH_HOME：{targetHome}");
+        if (!string.IsNullOrEmpty(plan.DshVersion))
+        {
+            sb.AppendLine($"DSH 版本：{plan.DshVersion}");
+        }
+        if (!string.IsNullOrEmpty(plan.ExportedAt))
+        {
+            sb.AppendLine($"导出时间：{plan.ExportedAt}");
+        }
+        sb.AppendLine($"文件数：{plan.FileCount}（解压后约 {FormatSize(plan.UncompressedBytes)}）");
+        sb.AppendLine(plan.IncludesPlugins
+            ? $"包含插件文件（node_modules），清单中的依赖数：{plan.PluginCount}"
+            : $"不含插件文件，清单中的依赖数：{plan.PluginCount}");
+        sb.AppendLine(plan.IncludesControllerConfig
+            ? "包含控制器配置（dsh-control.json），导入后会更新本程序的启动配置。"
+            : "不含控制器配置，将保留本程序当前的启动配置。");
+        if (plan.Layout == "legacy-profile")
+        {
+            sb.AppendLine("检测到旧格式配置包（profile 文件位于压缩包根目录），将按兼容模式导入。");
+        }
+        if (!plan.IncludesControllerConfig &&
+            !string.Equals(plan.Profile, currentProfile, StringComparison.OrdinalIgnoreCase))
+        {
+            sb.AppendLine($"注意：配置包的 profile 为 “{plan.Profile}”，当前控制器使用的是 “{currentProfile}”，导入将无法进行，请先调整控制器配置。");
+        }
+        return sb.ToString();
+    }
+
+    private static string FormatSize(long bytes)
+    {
+        if (bytes < 1024)
+        {
+            return $"{bytes} B";
+        }
+        if (bytes < 1024L * 1024)
+        {
+            return $"{bytes / 1024.0:0.0} KB";
+        }
+        if (bytes < 1024L * 1024 * 1024)
+        {
+            return $"{bytes / (1024.0 * 1024):0.0} MB";
+        }
+        return $"{bytes / (1024.0 * 1024 * 1024):0.00} GB";
     }
 
     private async Task StartDshAsync()

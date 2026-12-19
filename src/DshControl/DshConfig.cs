@@ -39,6 +39,11 @@ public sealed class DshConfig
         }
 
         string json = File.ReadAllText(path);
+        return Parse(json);
+    }
+
+    public static DshConfig Parse(string json)
+    {
         var options = new JsonSerializerOptions
         {
             PropertyNameCaseInsensitive = true,
@@ -49,6 +54,17 @@ public sealed class DshConfig
                      ?? throw new InvalidDataException("配置文件为空。");
         config.Normalize();
         return config;
+    }
+
+    public void CopyFrom(DshConfig source)
+    {
+        WorkingDirectory = source.WorkingDirectory ?? "";
+        DshArgs = (source.DshArgs ?? new List<string>()).ToList();
+        DshUrl = source.DshUrl ?? "";
+        NodePath = source.NodePath ?? "";
+        DshScriptPath = source.DshScriptPath ?? "";
+        DshHome = source.DshHome ?? "";
+        Normalize();
     }
 
     public void Normalize()
